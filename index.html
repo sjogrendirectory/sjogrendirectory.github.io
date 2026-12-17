@@ -42,7 +42,9 @@
   .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px}
   .name{font-size:16px; font-weight:600}
   .badge{display:inline-block; margin-top:6px; font-size:12px; padding:3px 9px; border-radius:6px; background:var(--accent-bg); color:var(--accent)}
+  .clinic{font-size:15px; font-weight:600; margin-top:9px}
   .where{font-size:14px; color:var(--ink2); margin-top:9px}
+  .clinic + .where{margin-top:2px}
   .days{display:flex; gap:5px; margin-top:10px}
   .day{
     width:27px; height:27px; border-radius:50%; display:inline-flex; align-items:center;
@@ -60,6 +62,8 @@
     width:48px; display:flex; align-items:center; justify-content:center; text-decoration:none;
     border:1px solid var(--line); border-radius:10px; color:var(--ink2); font-size:13px;
   }
+  .links{display:flex; gap:4px 16px; flex-wrap:wrap; margin-top:10px; font-size:13px}
+  .links a{word-break:break-all}
   .verified{font-size:12px; color:var(--ok); margin-top:10px}
   .empty{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 16px; font-size:14px; color:var(--ink2)}
   .more{width:100%; font:inherit; font-size:15px; padding:12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--accent); cursor:pointer}
@@ -172,8 +176,8 @@ var SETTINGS = {
    ------------------------------------------------------------------ */
 
 var SAMPLE = [
-  {name:"Dr. Anjali Mehta (SAMPLE)", spec:"Rheumatology", clinic:"Arogya Multispeciality", address:"2nd floor, Swastik Cross Road, Navrangpura, Ahmedabad 380009", city:"Ahmedabad", state:"Gujarat", phone:"079 2222 1111", timings:"10am - 1pm", note:"", verified:"12 Oct 2026", by:"AB", days:[true,true,true,true,true,false,false]},
-  {name:"Dr. Nilesh Shah (SAMPLE)", spec:"Ophthalmology", clinic:"Netra Eye Centre", address:"Ground floor, Bhatta Road, Paldi, Ahmedabad 380007", city:"Ahmedabad", state:"Gujarat", phone:"079 2222 4444", timings:"11am - 2pm", note:"Appointment needed", verified:"15 Oct 2026", by:"AB", days:[true,true,true,true,true,true,false]},
+  {name:"Dr. Anjali Mehta (SAMPLE)", spec:"Rheumatology", clinic:"Arogya Multispeciality", address:"2nd floor, Swastik Cross Road, Navrangpura, Ahmedabad 380009", city:"Ahmedabad", state:"Gujarat", phone:"079 2222 1111", email:"appointments@arogya.example.in", website:"www.arogyahospital.example.in", timings:"10am - 1pm", note:"", verified:"12 Oct 2026", by:"AB", days:[true,true,true,true,true,false,false]},
+  {name:"Dr. Nilesh Shah (SAMPLE)", spec:"Ophthalmology", clinic:"Netra Eye Centre", address:"Ground floor, Bhatta Road, Paldi, Ahmedabad 380007", city:"Ahmedabad", state:"Gujarat", phone:"079 2222 4444", website:"https://netraeye.example.in/doctors", timings:"11am - 2pm", note:"Appointment needed", verified:"15 Oct 2026", by:"AB", days:[true,true,true,true,true,true,false]},
   {name:"Dr. Priya Desai (SAMPLE)", spec:"Rheumatology", clinic:"Shanti Hospital", address:"Near Race Course Circle, Alkapuri, Vadodara 390007", city:"Vadodara", state:"Gujarat", phone:"0265 222 6666", timings:"10am - 1pm", note:"", verified:"21 Sep 2026", by:"RP", days:[false,false,true,false,true,false,false]}
 ];
 
@@ -187,6 +191,25 @@ var DAYS = [
 ];
 
 function isYes(v){ return /^(true|yes|y|1|x)$/i.test(String(v).trim()); }
+
+/* Email and website are optional. Only treat them as links if they
+   actually look like one, so a volunteer typing "none" or "-" in the
+   cell does not turn into a broken link on the card. */
+function isEmail(v){ return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v).trim()); }
+function isSite(v){
+  v = String(v).trim();
+  return v.length > 3 && /\./.test(v) && !/\s/.test(v);
+}
+function siteUrl(v){
+  v = String(v).trim();
+  return /^https?:\/\//i.test(v) ? v : "https://" + v.replace(/^\/+/, "");
+}
+function siteLabel(v){
+  return String(v).trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/\/+$/, "");
+}
 
 function el(id){ return document.getElementById(id); }
 
@@ -232,8 +255,11 @@ function toRows(csv){
       city:     col(r, ["city"]),
       state:    col(r, ["state", "stateut", "stateandut"]),
       phone:    col(r, ["phone", "phonenumber", "contact"]),
+      email:    col(r, ["email", "emailid", "emailaddress"]),
+      website:  col(r, ["website", "websiteurl", "weburl", "url"]),
       timings:  col(r, ["timings", "timing"]),
-      note:     col(r, ["noteforpatients", "note", "notes"]),
+      note:     col(r, ["specialnotesremarks", "specialnotes", "remarks",
+                          "noteforpatients", "note", "notes"]),
       verified: col(r, ["lastverified", "verified"]),
       by:       col(r, ["verifiedby"])
     };
@@ -331,7 +357,8 @@ function render(){
     card.className = "card";
     var html = '<div class="name">' + esc(r.name) + '</div>';
     if (r.spec)    html += '<div class="badge">' + esc(r.spec) + '</div>';
-    if (r.clinic || sub) html += '<div class="where">' + esc(r.clinic) + (sub ? '<br>' + esc(sub) : '') + '</div>';
+    if (r.clinic) html += '<div class="clinic">' + esc(r.clinic) + '</div>';
+    if (sub)      html += '<div class="where">' + esc(sub) + '</div>';
     if (r.days && r.days.some(Boolean)){
       html += '<div class="days">' + DAYS.map(function(d, i){
         return '<span class="day' + (r.days[i] ? ' on' : '') + '" title="' +
@@ -344,6 +371,11 @@ function render(){
             '<a class="call" href="tel:' + esc(tel) + '">Call ' + esc(r.phone) + '</a>' +
             '<a class="maps" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place) + '" target="_blank" rel="noopener" aria-label="Directions">Map</a>' +
             '</div>';
+    var extra = [];
+    if (isEmail(r.email)) extra.push('<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>');
+    if (isSite(r.website)) extra.push('<a href="' + esc(siteUrl(r.website)) +
+        '" target="_blank" rel="noopener">' + esc(siteLabel(r.website)) + '</a>');
+    if (extra.length) html += '<div class="links">' + extra.join('') + '</div>';
     if (SETTINGS.showVerified && r.verified) html += '<div class="verified">Number checked ' + esc(r.verified) + '</div>';
     card.innerHTML = html;
     list.appendChild(card);
