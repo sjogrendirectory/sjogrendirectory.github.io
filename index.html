@@ -62,7 +62,7 @@
     width:48px; display:flex; align-items:center; justify-content:center; text-decoration:none;
     border:1px solid var(--line); border-radius:10px; color:var(--ink2); font-size:13px;
   }
-  .links{display:flex; gap:4px 16px; flex-wrap:wrap; margin-top:10px; font-size:13px}
+  .links{display:flex; gap:4px 16px; flex-wrap:wrap; margin-top:9px; font-size:14px}
   .links a{word-break:break-all}
   .verified{font-size:12px; color:var(--ok); margin-top:10px}
   .empty{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 16px; font-size:14px; color:var(--ink2)}
@@ -367,15 +367,15 @@ function render(){
     }
     if (SETTINGS.showTimings && r.timings) html += '<div class="meta">' + esc(r.timings) + '</div>';
     if (r.note)    html += '<div class="note">' + esc(r.note) + '</div>';
-    html += '<div class="actions">' +
-            '<a class="call" href="tel:' + esc(tel) + '">Call ' + esc(r.phone) + '</a>' +
-            '<a class="maps" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place) + '" target="_blank" rel="noopener" aria-label="Directions">Map</a>' +
-            '</div>';
     var extra = [];
     if (isEmail(r.email)) extra.push('<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>');
     if (isSite(r.website)) extra.push('<a href="' + esc(siteUrl(r.website)) +
         '" target="_blank" rel="noopener">' + esc(siteLabel(r.website)) + '</a>');
     if (extra.length) html += '<div class="links">' + extra.join('') + '</div>';
+    html += '<div class="actions">' +
+            '<a class="call" href="tel:' + esc(tel) + '">Call ' + esc(r.phone) + '</a>' +
+            '<a class="maps" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place) + '" target="_blank" rel="noopener" aria-label="Directions">Map</a>' +
+            '</div>';
     if (SETTINGS.showVerified && r.verified) html += '<div class="verified">Number checked ' + esc(r.verified) + '</div>';
     card.innerHTML = html;
     list.appendChild(card);
